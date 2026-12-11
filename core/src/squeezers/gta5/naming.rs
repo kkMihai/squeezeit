@@ -24,7 +24,24 @@ pub fn family_from_filename(path: &Path) -> Option<AssetFamily> {
     let tail = stem.rsplit('^').next().unwrap_or(&stem);
     let loose_hair =
         tail.starts_with("hair_") || tail.ends_with("_hair") || tail.contains("_hair_");
-    loose_hair.then_some(AssetFamily::PedHair)
+    if loose_hair {
+        return Some(AssetFamily::PedHair);
+    }
+    is_map_lod(tail).then_some(AssetFamily::MapLod)
+}
+
+fn is_map_lod(stem: &str) -> bool {
+    stem.split(['_', '-', '+'])
+        .any(|token| token == "lod" || token.strip_prefix("slod").is_some_and(is_slod_level))
+}
+
+fn is_slod_level(level: &str) -> bool {
+    match level.as_bytes() {
+        [] => true,
+        [digit] => digit.is_ascii_digit(),
+        [digit, part] => digit.is_ascii_digit() && part.is_ascii_lowercase(),
+        _ => false,
+    }
 }
 
 fn ped_component(stem: &str) -> Option<&str> {
@@ -112,8 +129,32 @@ mod tests {
             "v_res_fh_hairbrsh.ydr",
             "w_ar_assaultrifle.ydr",
             "vehicles.rpf",
+            "lodlights_medium.ytd",
+            "prop_slodge_01.ydr",
+            "v_ilev_lodge_door.ydr",
         ] {
             assert_eq!(family(name), None, "{name}");
         }
+    }
+
+    #[test]
+    fn detects_map_lods_from_their_names() {
+        for name in [
+            "hei_dt1_02_lod.ydr",
+            "dt1_lod_slod3.ydr",
+            "cs1_09_slod1.ydd",
+            "hei_id2_14_slod1b_children.ydd",
+            "lod_mlo_bank.ytd",
+            "my_mlo_slod.ytd",
+            "HW1_22_LOD.YTD",
+            "interior-lod.ydr",
+        ] {
+            assert_eq!(family(name), Some(AssetFamily::MapLod), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_ped_name_beats_a_lod_token() {
+        assert_eq!(family("hair_lod.ydd"), Some(AssetFamily::PedHair));
     }
 }

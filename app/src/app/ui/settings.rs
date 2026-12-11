@@ -212,7 +212,7 @@ impl Row {
             Row::Preset => {
                 "Works out what each file is and treats it accordingly. Auto is right for a mixed \
                  folder. The named ones treat everything as that one thing, for a folder you \
-                 already know is all clothing, all hair or all vehicles."
+                 already know is all clothing, all hair, all vehicles or all map and MLO files."
             }
             Row::Size => {
                 "Any texture wider or taller than this is halved until it fits. Nothing is ever \

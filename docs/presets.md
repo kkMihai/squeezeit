@@ -21,7 +21,10 @@ Two things are worked out separately.
 4. Failing that, a name that reads as hair anyway: a stem starting `hair_`, ending
    `_hair`, or containing `_hair_`. That catches the loose `.ytd` a pack ships beside a
    drawable, which carries no component at all.
-5. Anything left over is generic.
+5. A name with a `lod`, `slod`, `slodN` or `slodNx` token
+   (split on `_`, `-` and `+`), such as `hei_dt1_02_lod.ydr` or `cs1_09_slod1.ydd`, is a map LOD. Ped names are
+   checked first, so `hair_lod.ydd` is still hair.
+6. Anything left over is generic.
 
 Shaders beat filenames, because a renamed file is common and a wrong shader hash is not.
 Hair is the one exception: a file called `^hair_006_u.ydd` is treated as hair even when it
@@ -63,6 +66,26 @@ raising it only lifts families that have no ceiling of their own.
 There is no separate strict hair preset any more. Reading, checking and writing a folder
 back with no size changes is `--preset hair --max-res keep`, which is a size limit rather
 than a preset. Old `settings.yaml` files naming `HairStrict` still load and land on `Hair`.
+
+`Maps`, shown in the terminal UI as **Maps & MLOs**, is for map and interior resources:
+the `.ydr`, `.ydd` and `.ytd` files a YMAP or MLO streams. It treats every file as map
+geometry and keeps the props rules (full mips, aggressive formats, overdrive and GPU
+allowed), with two caps of its own:
+
+|                  | Map geometry | Map LOD / SLOD |
+| ---------------- | ------------ | -------------- |
+| Diffuse cap      | 2048         | 512            |
+| Normal/spec cap  | 1024         | 256            |
+
+A 4K wall texture inside an interior is the usual reason a map costs more streaming memory
+than the cars parked in it, and 2048 is still sharp at walking distance. LOD and SLOD
+models only draw from far away, so their textures never need more than 512. Like
+`Custom`, the preset overrules Safety, because none of its rules depend on it.
+
+`Auto` applies the LOD row too, to any file whose name reads as a map LOD, so a mixed
+folder still gets the lower LOD caps. Under `Auto`, the hi-detail map files stay generic
+props with no cap of their own. Map geometry has no shader or texture of its own to detect
+it by, so Auto has nothing safe to go on.
 
 `Custom`, shown in the terminal UI as **No rules**, turns the family rules off entirely and
 runs on the raw switches. It is the only way to do something the presets consider unsafe,

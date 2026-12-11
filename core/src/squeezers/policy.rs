@@ -7,6 +7,9 @@ const CLOTH_DIFFUSE_CAP: u32 = 1024;
 const CLOTH_SECONDARY_CAP: u32 = 512;
 const HAIR_CAP: u32 = 1024;
 const CLOTH_MIP_MIN_SIDE: u32 = 128;
+const MAP_DIFFUSE_CAP: u32 = 2048;
+const MAP_LOD_DIFFUSE_CAP: u32 = 512;
+const MAP_LOD_SECONDARY_CAP: u32 = 256;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Container {
@@ -56,6 +59,7 @@ impl Policy {
     pub fn resolve(settings: &SqueezeSettings, family: AssetFamily) -> Self {
         let family = match (settings.preset.family_override(), family) {
             (Some(AssetFamily::Generic), AssetFamily::Vehicle) => AssetFamily::Vehicle,
+            (Some(AssetFamily::Map), AssetFamily::MapLod) => AssetFamily::MapLod,
             (Some(forced), _) => forced,
             (None, detected) => detected,
         };
@@ -66,6 +70,8 @@ impl Policy {
                 AssetFamily::PedHair => Self::hair(),
                 AssetFamily::PedCloth => Self::cloth(settings),
                 AssetFamily::Vehicle => Self::vehicle(settings),
+                AssetFamily::Map => Self::map(),
+                AssetFamily::MapLod => Self::map_lod(),
                 AssetFamily::Generic => Self::world(),
             },
         };
@@ -114,6 +120,21 @@ impl Policy {
             } else {
                 MipRule::TrimTail
             },
+            ..Self::world()
+        }
+    }
+
+    fn map() -> Self {
+        Self {
+            diffuse_cap: MAP_DIFFUSE_CAP,
+            ..Self::world()
+        }
+    }
+
+    fn map_lod() -> Self {
+        Self {
+            diffuse_cap: MAP_LOD_DIFFUSE_CAP,
+            secondary_cap: MAP_LOD_SECONDARY_CAP,
             ..Self::world()
         }
     }
@@ -217,6 +238,7 @@ impl Preset {
             Preset::Clothing => Some(AssetFamily::PedCloth),
             Preset::Hair => Some(AssetFamily::PedHair),
             Preset::Vehicles => Some(AssetFamily::Generic),
+            Preset::Maps => Some(AssetFamily::Map),
         }
     }
 }
@@ -545,12 +567,72 @@ mod tests {
         assert!(!Container::Drawable { rebuilt: false }.may_grow());
     }
 
-    const FAMILIES: [AssetFamily; 4] = [
+    const FAMILIES: [AssetFamily; 6] = [
         AssetFamily::Generic,
         AssetFamily::Vehicle,
         AssetFamily::PedCloth,
         AssetFamily::PedHair,
+        AssetFamily::Map,
+        AssetFamily::MapLod,
     ];
+
+    #[test]
+    fn map_geometry_caps_at_2048_and_keeps_full_mips() {
+        let s = SqueezeSettings {
+            size_limit: SizeLimit::Max(4096),
+            ..settings()
+        };
+        let p = Policy::resolve(&s, AssetFamily::Map);
+        assert_eq!(p.diffuse_cap, MAP_DIFFUSE_CAP);
+        assert_eq!(p.secondary_cap, SECONDARY_CAP);
+        assert_eq!(p.mips, MipRule::GenerateFull);
+        assert_eq!(p.format, FormatRule::Aggressive);
+        assert!(p.gpu);
+    }
+
+    #[test]
+    fn map_lods_are_capped_harder_than_the_geometry_they_stand_in_for() {
+        let lod = policy(AssetFamily::MapLod);
+        let hd = policy(AssetFamily::Map);
+        assert_eq!(lod.diffuse_cap, MAP_LOD_DIFFUSE_CAP);
+        assert_eq!(lod.secondary_cap, MAP_LOD_SECONDARY_CAP);
+        assert!(lod.diffuse_cap < hd.diffuse_cap);
+        assert!(lod.secondary_cap < hd.secondary_cap);
+    }
+
+    #[test]
+    fn a_user_limit_still_lowers_map_caps() {
+        let s = SqueezeSettings {
+            size_limit: SizeLimit::Max(256),
+            ..settings()
+        };
+        assert_eq!(Policy::resolve(&s, AssetFamily::Map).diffuse_cap, 256);
+        assert_eq!(Policy::resolve(&s, AssetFamily::MapLod).diffuse_cap, 256);
+    }
+
+    #[test]
+    fn the_maps_preset_forces_map_rules_but_keeps_lods_apart() {
+        let s = SqueezeSettings {
+            preset: Preset::Maps,
+            ..settings()
+        };
+        for family in [
+            AssetFamily::Generic,
+            AssetFamily::Vehicle,
+            AssetFamily::PedCloth,
+            AssetFamily::PedHair,
+        ] {
+            assert_eq!(
+                Policy::resolve(&s, family),
+                Policy::resolve(&settings(), AssetFamily::Map),
+                "{family:?}"
+            );
+        }
+        assert_eq!(
+            Policy::resolve(&s, AssetFamily::MapLod),
+            Policy::resolve(&settings(), AssetFamily::MapLod)
+        );
+    }
 
     #[test]
     fn vetoed_knobs_match_the_resolved_policy() {
