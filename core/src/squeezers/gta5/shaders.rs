@@ -5,6 +5,8 @@ pub enum AssetFamily {
     Vehicle,
     PedCloth,
     PedHair,
+    Map,
+    MapLod,
     Generic,
 }
 

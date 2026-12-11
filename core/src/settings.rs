@@ -286,6 +286,7 @@ pub enum Preset {
     Hair,
     #[serde(alias = "VehiclesProps")]
     Vehicles,
+    Maps,
     Custom,
 }
 
@@ -299,11 +300,12 @@ pub enum Knob {
 }
 
 impl Preset {
-    pub const ALL: [Preset; 5] = [
+    pub const ALL: [Preset; 6] = [
         Preset::Auto,
         Preset::Clothing,
         Preset::Hair,
         Preset::Vehicles,
+        Preset::Maps,
         Preset::Custom,
     ];
 
@@ -313,6 +315,7 @@ impl Preset {
             Preset::Clothing => "Clothing",
             Preset::Hair => "Hair",
             Preset::Vehicles => "Vehicles",
+            Preset::Maps => "Maps & MLOs",
             Preset::Custom => "No rules",
         }
     }
@@ -320,7 +323,7 @@ impl Preset {
     pub fn allows(self, knob: Knob) -> bool {
         match self {
             Preset::Auto | Preset::Vehicles => true,
-            Preset::Custom => knob != Knob::Safety,
+            Preset::Maps | Preset::Custom => knob != Knob::Safety,
             Preset::Clothing => matches!(knob, Knob::Format | Knob::Safety | Knob::Gpu),
             Preset::Hair => false,
         }

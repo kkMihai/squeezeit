@@ -406,6 +406,8 @@ mod tests {
                 AssetFamily::Vehicle,
                 AssetFamily::PedCloth,
                 AssetFamily::PedHair,
+                AssetFamily::Map,
+                AssetFamily::MapLod,
             ] {
                 let p = policy(&s, family);
                 for (w, h) in sizes {

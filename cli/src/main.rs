@@ -52,6 +52,8 @@ enum PresetArg {
     Hair,
     #[value(help = "Treat everything as vehicles and props")]
     Vehicles,
+    #[value(help = "Treat everything as map and MLO geometry, with LOD files capped harder")]
+    Maps,
     #[value(help = "Drop the per-asset rules and use the switches alone")]
     Custom,
 }
@@ -112,6 +114,7 @@ impl From<PresetArg> for Preset {
             PresetArg::Clothing => Preset::Clothing,
             PresetArg::Hair => Preset::Hair,
             PresetArg::Vehicles => Preset::Vehicles,
+            PresetArg::Maps => Preset::Maps,
             PresetArg::Custom => Preset::Custom,
         }
     }
@@ -495,6 +498,8 @@ fn family_label(family: squeezeit::AssetFamily) -> &'static str {
         squeezeit::AssetFamily::Vehicle => "vehicle",
         squeezeit::AssetFamily::PedCloth => "clothing",
         squeezeit::AssetFamily::PedHair => "hair",
+        squeezeit::AssetFamily::Map => "map",
+        squeezeit::AssetFamily::MapLod => "map lod",
         squeezeit::AssetFamily::Generic => "generic",
     }
 }

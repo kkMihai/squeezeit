@@ -82,6 +82,7 @@ file, which is what you want for a mixed folder.
 | `clothing` | 1024 | kept as they came | off |
 | `hair` | 1024, floor 512 | never touched | off |
 | `vehicles` | your limit | allowed if risky | allowed |
+| `maps` | 2048, LODs 512 | allowed | allowed |
 | `custom` | your limit | your switch | allowed |
 
 Hair and clothing are locked down because those assets fail visibly: generated mipmaps
